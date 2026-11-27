@@ -2456,3 +2456,9 @@ body.dark-theme {
 
 }
 
+/* Hide welcome banner on mobile */
+@media (max-width: 768px) {
+    .welcome-section {
+        display: none !important;
+    }
+}
