@@ -1,0 +1,789 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101828">
+    <meta name="description" content="SmartSpend - Personal Finance Dashboard">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>SmartSpend | Personal Finance</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Icon Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ================= APP LAYOUT ================= -->
+    <div class="app-container" id="appContainer">
+
+        <!-- MOBILE OVERLAY -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-header">
+                <a href="#" class="brand">
+                    <div class="brand-logo">
+                        <i data-lucide="wallet"></i>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-name">SmartSpend</span>
+                        <span class="brand-subtitle">PERSONAL FINANCE</span>
+                    </div>
+                </a>
+
+                <button class="icon-button sidebar-close" id="sidebarClose" aria-label="Close navigation">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- NAVIGATION -->
+            <div class="sidebar-section">
+                <span class="sidebar-label">MENU</span>
+
+                <nav class="sidebar-navigation">
+
+                    <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Dashboard</span>
+                    </a>
+
+                    <a href="#transactions" class="nav-link" data-page="transactions">
+                        <i data-lucide="arrow-left-right"></i>
+                        <span>Transactions</span>
+                    </a>
+
+
+                    <a href="#analytics" class="nav-link" data-page="analytics">
+                        <i data-lucide="chart-pie"></i>
+                        <span>Analytics</span>
+                    </a>
+
+                </nav>
+            </div>
+
+            <!-- QUICK ACTIONS -->
+            <div class="sidebar-section quick-actions-section">
+                <span class="sidebar-label">QUICK ACTIONS</span>
+
+                <button class="sidebar-action" id="sidebarAddIncome">
+                    <span class="sidebar-action-icon income-action-icon">
+                        <i data-lucide="plus"></i>
+                    </span>
+                    <span>Add Income</span>
+                </button>
+
+                <button class="sidebar-action" id="sidebarAddExpense">
+                    <span class="sidebar-action-icon expense-action-icon">
+                        <i data-lucide="minus"></i>
+                    </span>
+                    <span>Add Expense</span>
+                </button>
+            </div>
+
+            <!-- SIDEBAR BOTTOM -->
+            <div class="sidebar-bottom">
+
+                <div class="sidebar-tip">
+                    <div class="tip-icon">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+
+                    <h4>Stay on track</h4>
+                    <p>Small financial habits create big financial freedom.</p>
+
+                    <div class="tip-decoration"></div>
+                </div>
+
+                <div class="sidebar-profile">
+                    <div class="profile-avatar" id="profileAvatar">J</div>
+
+                    <div class="profile-info">
+                        <span class="profile-name">My Account</span>
+                        <span class="profile-role">Personal workspace</span>
+                    </div>
+
+                    <button class="icon-button profile-menu-button" aria-label="Profile options">
+                        <i data-lucide="more-horizontal"></i>
+                    </button>
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="main-content">
+
+            <!-- ================= TOP BAR ================= -->
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button class="icon-button menu-toggle" id="menuToggle" aria-label="Open navigation">
+                        <i data-lucide="menu"></i>
+                    </button>
+
+                    <div class="page-heading">
+                        <div class="page-breadcrumb">
+                            <span>Workspace</span>
+                            <i data-lucide="chevron-right"></i>
+                            <span class="breadcrumb-current">Dashboard</span>
+                        </div>
+
+                        <h1>Dashboard</h1>
+                    </div>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <!-- THEME TOGGLE -->
+                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle light and dark theme">
+                        <span class="theme-toggle-icon">
+                            <i data-lucide="sun"></i>
+                        </span>
+                        <span class="theme-toggle-text">Light mode</span>
+                    </button>
+
+                    <!-- DATE -->
+                    <div class="date-display">
+                        <i data-lucide="calendar-days"></i>
+                        <span id="currentDate">Today</span>
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- ================= DASHBOARD ================= -->
+            <section class="dashboard-section" id="dashboard">
+
+                <!-- WELCOME BANNER -->
+                <section class="welcome-section">
+
+                    <div class="welcome-content">
+                        <span class="welcome-tag">
+                            <i data-lucide="sparkles"></i>
+                            YOUR FINANCIAL OVERVIEW
+                        </span>
+
+                        <h2>Welcome back, <span>Joy</span> 👋</h2>
+
+                        <p>
+                            Here's what's happening with your money.
+                            Stay mindful, stay in control.
+                        </p>
+                    </div>
+
+                    <div class="welcome-illustration">
+                        <div class="welcome-circle circle-one"></div>
+                        <div class="welcome-circle circle-two"></div>
+
+                        <div class="welcome-graphic">
+                            <i data-lucide="wallet"></i>
+                        </div>
+                    </div>
+
+                </section>
+
+
+                <!-- ================= FINANCIAL SUMMARY ================= -->
+                <section class="financial-overview">
+
+                    <!-- BALANCE -->
+                    <article class="summary-card balance-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon balance-icon">
+                                    <i data-lucide="wallet"></i>
+                                </span>
+                                <span>Total Balance</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Balance options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalBalance">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Your tracked net balance
+                            </span>
+
+                            <span class="balance-badge">
+                                <i data-lucide="activity"></i>
+                                Overall
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- INCOME -->
+                    <article class="summary-card income-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon income-icon">
+                                    <i data-lucide="trending-up"></i>
+                                </span>
+                                <span>Total Income</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Income options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalIncome">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Money received
+                            </span>
+
+                            <span class="income-badge">
+                                <i data-lucide="arrow-up-right"></i>
+                                Income
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- EXPENSE -->
+                    <article class="summary-card expense-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon expense-icon">
+                                    <i data-lucide="trending-down"></i>
+                                </span>
+                                <span>Total Expenses</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Expense options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalExpense">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Money spent
+                            </span>
+
+                            <span class="expense-badge">
+                                <i data-lucide="arrow-down-right"></i>
+                                Expenses
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- SAVINGS -->
+                    <article class="summary-card savings-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon savings-icon">
+                                    <i data-lucide="piggy-bank"></i>
+                                </span>
+                                <span>Monthly Savings</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Savings options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="monthlySavings">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                This month's net savings
+                            </span>
+
+                            <span class="savings-badge">
+                                <i data-lucide="sparkles"></i>
+                                Savings
+                            </span>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- ================= ACTION BAR ================= -->
+                <section class="dashboard-actions">
+
+                    <div class="action-heading">
+                        <div>
+                            <h3>Quick Actions</h3>
+                            <p>Keep your finances up to date.</p>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+
+                        <button class="action-button add-income-button" id="addIncomeButton">
+                            <span class="action-button-icon">
+                                <i data-lucide="plus-circle"></i>
+                            </span>
+
+                            <span class="action-button-content">
+                                <strong>Add Income</strong>
+                                <small>Record money received</small>
+                            </span>
+
+                            <i data-lucide="arrow-up-right" class="action-arrow"></i>
+                        </button>
+
+
+                        <button class="action-button add-expense-button" id="addExpenseButton">
+                            <span class="action-button-icon">
+                                <i data-lucide="minus-circle"></i>
+                            </span>
+
+                            <span class="action-button-content">
+                                <strong>Add Expense</strong>
+                                <small>Record money spent</small>
+                            </span>
+
+                            <i data-lucide="arrow-up-right" class="action-arrow"></i>
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ================= ANALYTICS GRID ================= -->
+                <section class="analytics-grid" id="analytics">
+
+                    <!-- SPENDING CHART -->
+                    <article class="dashboard-card spending-card">
+
+                        <div class="card-header">
+
+                            <div>
+                                <h3>Expense Breakdown</h3>
+                                <p>Track where your money goes</p>
+                            </div>
+
+                            <div class="card-header-actions">
+                                <select id="chartPeriod" class="custom-select">
+                                    <option value="month">This Month</option>
+                                    <option value="all">All Time</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="spending-chart-area">
+                            <div class="chart-center-label">
+                                <span>Total Spent</span>
+                                <strong id="chartTotalExpense">₹0</strong>
+                            </div>
+
+                            <canvas id="expenseChart"></canvas>
+                        </div>
+
+                        <div class="chart-legend" id="expenseLegend">
+                        </div>
+
+                    </article>
+
+
+                    <!-- MONTHLY ACTIVITY -->
+                    <article class="dashboard-card activity-card">
+
+                        <div class="card-header">
+
+                            <div>
+                                <h3>Financial Activity</h3>
+                                <p>Income vs expense overview</p>
+                            </div>
+
+                            <select id="activityPeriod" class="custom-select">
+                                <option value="6">Last 6 months</option>
+                                <option value="12">Last 12 months</option>
+                            </select>
+
+                        </div>
+
+                        <div class="activity-chart-area">
+                            <canvas id="activityChart"></canvas>
+                        </div>
+
+                        <div class="activity-legend">
+                            <div class="legend-item">
+                                <span class="legend-dot income-dot"></span>
+                                Income
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-dot expense-dot"></span>
+                                Expenses
+                            </div>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- ================= BUDGET SECTION ================= -->
+                <!-- ================= TRANSACTIONS ================= -->
+                <section class="dashboard-card transactions-card" id="transactions">
+
+                    <div class="card-header transactions-header">
+
+                        <div>
+                            <h3>Recent Transactions</h3>
+                            <p>Review your latest financial activity</p>
+                        </div>
+
+                        <div class="transaction-header-actions">
+
+                            <div class="search-box">
+                                <i data-lucide="search"></i>
+
+                                <input
+                                    type="search"
+                                    id="transactionSearch"
+                                    placeholder="Search transactions..."
+                                    aria-label="Search transactions"
+                                >
+                            </div>
+
+                            <select id="transactionFilter" class="custom-select">
+                                <option value="all">All Transactions</option>
+                                <option value="income">Income</option>
+                                <option value="expense">Expenses</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TRANSACTION TABLE -->
+                    <div class="transaction-table-container">
+
+                        <table class="transaction-table">
+
+                            <thead>
+                                <tr>
+                                    <th>TRANSACTION</th>
+                                    <th>CATEGORY</th>
+                                    <th>DATE</th>
+                                    <th>TYPE</th>
+                                    <th class="table-amount-heading">AMOUNT</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="transactionTable">
+
+                                <!-- Transactions will be inserted here -->
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <!-- EMPTY TRANSACTION STATE -->
+                    <div class="transaction-empty-state" id="transactionEmptyState">
+
+                        <div class="empty-state-icon">
+                            <i data-lucide="receipt"></i>
+                        </div>
+
+                        <h4>No transactions found</h4>
+
+                        <p>
+                            Your financial activity will appear here
+                            once you start adding transactions.
+                        </p>
+
+                    </div>
+
+
+                    <!-- TABLE FOOTER -->
+                    <div class="transaction-footer">
+
+                        <span id="transactionCount">
+                            Showing 0 transactions
+                        </span>
+
+                        <button class="text-button" id="viewAllTransactions">
+                            View all
+                            <i data-lucide="arrow-right"></i>
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ================= INSIGHTS ================= -->
+                <section class="dashboard-card insights-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Financial Insights</h3>
+                            <p>Highlights from your financial activity</p>
+                        </div>
+
+                        <span class="insight-badge">
+                            <i data-lucide="sparkles"></i>
+                            Smart Insights
+                        </span>
+                    </div>
+
+                    <div class="insights-grid" id="insightsContainer">
+
+                        <article class="insight-item">
+                            <div class="insight-icon insight-icon-green">
+                                <i data-lucide="wallet"></i>
+                            </div>
+
+                            <div class="insight-content">
+                                <h4>Balance Overview</h4>
+                                <p id="balanceInsight">
+                                    Start adding transactions to
+                                    generate financial insights.
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="insight-item">
+                            <div class="insight-icon insight-icon-purple">
+                                <i data-lucide="chart-pie"></i>
+                            </div>
+
+                            <div class="insight-content">
+                                <h4>Spending Habits</h4>
+                                <p id="spendingInsight">
+                                    Your spending breakdown will
+                                    appear here.
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="insight-item">
+                            <div class="insight-icon insight-icon-orange">
+                                <i data-lucide="target"></i>
+                            </div>
+
+                            <div class="insight-content">
+                                <h4>Budget Progress</h4>
+                                <p id="budgetInsight">
+                                    Create budgets to monitor your progress.
+                                </p>
+                            </div>
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- FOOTER -->
+                <footer class="app-footer">
+
+                    <div class="footer-brand">
+                        <span class="footer-logo">
+                            <i data-lucide="wallet"></i>
+                        </span>
+
+                        <span>SmartSpend</span>
+                    </div>
+
+                    <span class="footer-copy">
+                        Personal Finance Dashboard · 2026
+                    </span>
+
+                    <span class="footer-status">
+                        <span class="status-dot"></span>
+                        Local storage enabled
+                    </span>
+
+                </footer>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- ================= TRANSACTION MODAL ================= -->
+    <div class="modal-overlay" id="transactionModal">
+
+        <div class="modal-container transaction-modal">
+
+            <div class="modal-header">
+
+                <div class="modal-heading-content">
+                    <div class="modal-icon" id="modalIcon">
+                        <i data-lucide="wallet"></i>
+                    </div>
+
+                    <div>
+                        <h2 id="modalTitle">Add Transaction</h2>
+                        <p id="modalSubtitle">
+                            Record your financial activity
+                        </p>
+                    </div>
+                </div>
+
+                <button class="icon-button modal-close" id="closeTransactionModal" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+
+            </div>
+
+
+            <!-- TRANSACTION FORM -->
+            <form id="transactionForm">
+
+                <input type="hidden" id="transactionType" value="expense">
+
+                
+<div class="form-grid">
+
+    <div class="form-field full-width">
+        <label for="transactionTitle">
+            Transaction Name <span class="optional-label">(Optional)</span>
+        </label>
+        <div class="input-wrapper">
+            <i data-lucide="text"></i>
+            <input
+                type="text"
+                id="transactionTitle"
+                placeholder="e.g. Groceries, Salary, Uber"
+            />
+        </div>
+    </div>
+
+    <div class="form-field full-width">
+        <label for="transactionCategory">
+            Category <span class="optional-label">(Optional)</span>
+        </label>
+        <div class="input-wrapper select-wrapper">
+            <i data-lucide="layers"></i>
+        <select id="transactionCategory">
+            <option value="">Choose a category</option>
+        </select>
+        </div>
+    </div>
+
+    <div class="form-field full-width">
+        <label for="transactionAmount">
+            Amount <span class="text-required">*</span>
+        </label>
+        <div class="input-wrapper amount-input-wrapper">
+            <span class="currency-symbol">₹</span>
+            <input
+                type="number"
+                id="transactionAmount"
+                placeholder="0.00"
+                min="0.01"
+                step="0.01"
+                required
+            />
+        </div>
+    </div>
+
+</div>
+
+<input type="hidden" id="transactionType" />
+<input type="hidden" id="transactionDate" />
+
+                <!-- FORM ACTIONS -->
+                <div class="modal-footer">
+
+                    <button type="button" class="secondary-button modal-cancel" id="cancelTransaction">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button" id="saveTransactionButton">
+                        <i data-lucide="check"></i>
+                        <span>Save Transaction</span>
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ================= NOTIFICATION ================= -->
+    <div class="toast-container" id="toastContainer">
+
+        <div class="toast" id="toast">
+
+            <div class="toast-icon" id="toastIcon">
+                <i data-lucide="check-circle"></i>
+            </div>
+
+            <div class="toast-content">
+                <strong id="toastTitle">Success</strong>
+                <span id="toastMessage">Action completed successfully.</span>
+            </div>
+
+            <button class="toast-close" id="toastClose" aria-label="Close notification">
+                <i data-lucide="x"></i>
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+    <script src="script.js"></script>
+
+    <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(console.error)); }</script>
+</body>
+</html>
