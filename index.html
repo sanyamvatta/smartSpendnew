@@ -162,10 +162,31 @@
                         <span class="theme-toggle-text">Light mode</span>
                     </button>
 
-                    <!-- DATE -->
-                    <div class="date-display">
-                        <i data-lucide="calendar-days"></i>
-                        <span id="currentDate">Today</span>
+                    <!-- DATE AND SUMMARY VIEW CONTROLS -->
+                    <div class="date-view-controls">
+                        <div class="date-picker-wrap">
+                            <button type="button" class="date-display" id="datePickerTrigger" aria-haspopup="dialog" aria-expanded="false" title="Choose a date">
+                                <i data-lucide="calendar-days"></i>
+                                <span class="date-display-label">Period</span>
+                                <span id="dashboardDateLabel">Select date</span>
+                                <i data-lucide="chevron-down" class="date-chevron"></i>
+                            </button>
+                            <input type="date" id="dashboardDate" aria-label="Selected dashboard date" tabindex="-1">
+                            <div class="calendar-popover" id="dashboardCalendar" role="dialog" aria-label="Choose dashboard date" hidden>
+                                <div class="calendar-popover-header">
+                                    <button type="button" id="calendarPrev" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+                                    <strong id="calendarMonthTitle"></strong>
+                                    <button type="button" id="calendarNext" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+                                </div>
+                                <div class="calendar-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+                                <div class="calendar-days" id="calendarDays"></div>
+                                <div class="calendar-footer"><button type="button" id="calendarToday">Today</button></div>
+                            </div>
+                        </div>
+                        <div class="summary-mode-control" role="group" aria-label="Summary view">
+                            <button type="button" class="summary-mode-button active" data-summary-mode="overall" aria-pressed="true">Overall</button>
+                            <button type="button" class="summary-mode-button" data-summary-mode="daily" aria-pressed="false">Daily</button>
+                        </div>
                     </div>
 
                 </div>
@@ -201,147 +222,6 @@
                             <i data-lucide="wallet"></i>
                         </div>
                     </div>
-
-                </section>
-
-
-                <!-- ================= FINANCIAL SUMMARY ================= -->
-                <section class="financial-overview">
-
-                    <!-- BALANCE -->
-                    <article class="summary-card balance-card">
-
-                        <div class="summary-card-header">
-                            <div class="summary-label">
-                                <span class="summary-icon balance-icon">
-                                    <i data-lucide="wallet"></i>
-                                </span>
-                                <span>Total Balance</span>
-                            </div>
-
-                            <button class="card-menu-button" aria-label="Balance options">
-                                <i data-lucide="more-horizontal"></i>
-                            </button>
-                        </div>
-
-                        <div class="summary-value" id="totalBalance">
-                            ₹0.00
-                        </div>
-
-                        <div class="summary-card-footer">
-                            <span class="summary-description">
-                                Your tracked net balance
-                            </span>
-
-                            <span class="balance-badge">
-                                <i data-lucide="activity"></i>
-                                Overall
-                            </span>
-                        </div>
-
-                    </article>
-
-
-                    <!-- INCOME -->
-                    <article class="summary-card income-card">
-
-                        <div class="summary-card-header">
-                            <div class="summary-label">
-                                <span class="summary-icon income-icon">
-                                    <i data-lucide="trending-up"></i>
-                                </span>
-                                <span>Total Income</span>
-                            </div>
-
-                            <button class="card-menu-button" aria-label="Income options">
-                                <i data-lucide="more-horizontal"></i>
-                            </button>
-                        </div>
-
-                        <div class="summary-value" id="totalIncome">
-                            ₹0.00
-                        </div>
-
-                        <div class="summary-card-footer">
-                            <span class="summary-description">
-                                Money received
-                            </span>
-
-                            <span class="income-badge">
-                                <i data-lucide="arrow-up-right"></i>
-                                Income
-                            </span>
-                        </div>
-
-                    </article>
-
-
-                    <!-- EXPENSE -->
-                    <article class="summary-card expense-card">
-
-                        <div class="summary-card-header">
-                            <div class="summary-label">
-                                <span class="summary-icon expense-icon">
-                                    <i data-lucide="trending-down"></i>
-                                </span>
-                                <span>Total Expenses</span>
-                            </div>
-
-                            <button class="card-menu-button" aria-label="Expense options">
-                                <i data-lucide="more-horizontal"></i>
-                            </button>
-                        </div>
-
-                        <div class="summary-value" id="totalExpense">
-                            ₹0.00
-                        </div>
-
-                        <div class="summary-card-footer">
-                            <span class="summary-description">
-                                Money spent
-                            </span>
-
-                            <span class="expense-badge">
-                                <i data-lucide="arrow-down-right"></i>
-                                Expenses
-                            </span>
-                        </div>
-
-                    </article>
-
-
-                    <!-- SAVINGS -->
-                    <article class="summary-card savings-card">
-
-                        <div class="summary-card-header">
-                            <div class="summary-label">
-                                <span class="summary-icon savings-icon">
-                                    <i data-lucide="piggy-bank"></i>
-                                </span>
-                                <span>Monthly Savings</span>
-                            </div>
-
-                            <button class="card-menu-button" aria-label="Savings options">
-                                <i data-lucide="more-horizontal"></i>
-                            </button>
-                        </div>
-
-                        <div class="summary-value" id="monthlySavings">
-                            ₹0.00
-                        </div>
-
-                        <div class="summary-card-footer">
-                            <span class="summary-description">
-                                This month's net savings
-                            </span>
-
-                            <span class="savings-badge">
-                                <i data-lucide="sparkles"></i>
-                                Savings
-                            </span>
-                        </div>
-
-                    </article>
 
                 </section>
 
@@ -390,8 +270,175 @@
                 </section>
 
 
+
+
+                <!-- ================= FINANCIAL SUMMARY ================= -->
+                <section class="financial-overview">
+
+                    <!-- BALANCE -->
+                    <article class="summary-card balance-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon balance-icon">
+                                    <i data-lucide="wallet"></i>
+                                </span>
+                                <span id="balanceCardLabel">Monthly Balance</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Balance options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalBalance">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Net for selected month
+                            </span>
+
+                            <span class="balance-badge">
+                                <i data-lucide="activity"></i>
+                                Overall
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- INCOME -->
+                    <article class="summary-card income-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon income-icon">
+                                    <i data-lucide="trending-up"></i>
+                                </span>
+                                <span id="incomeCardLabel">Monthly Income</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Income options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalIncome">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Received during selected month
+                            </span>
+
+                            <span class="income-badge">
+                                <i data-lucide="arrow-up-right"></i>
+                                Income
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- EXPENSE -->
+                    <article class="summary-card expense-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon expense-icon">
+                                    <i data-lucide="trending-down"></i>
+                                </span>
+                                <span id="expenseCardLabel">Monthly Expenses</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Expense options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="totalExpense">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                Spent during selected month
+                            </span>
+
+                            <span class="expense-badge">
+                                <i data-lucide="arrow-down-right"></i>
+                                Expenses
+                            </span>
+                        </div>
+
+                    </article>
+
+
+                    <!-- SAVINGS -->
+                    <article class="summary-card savings-card">
+
+                        <div class="summary-card-header">
+                            <div class="summary-label">
+                                <span class="summary-icon savings-icon">
+                                    <i data-lucide="piggy-bank"></i>
+                                </span>
+                                <span id="netCardLabel">Monthly Net</span>
+                            </div>
+
+                            <button class="card-menu-button" aria-label="Savings options">
+                                <i data-lucide="more-horizontal"></i>
+                            </button>
+                        </div>
+
+                        <div class="summary-value" id="monthlySavings">
+                            ₹0.00
+                        </div>
+
+                        <div class="summary-card-footer">
+                            <span class="summary-description">
+                                A little spending room for each day left this month
+                            </span>
+
+                            <span class="savings-badge">
+                                <i data-lucide="coffee"></i>
+                                Per day
+                            </span>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
                 <!-- ================= ANALYTICS GRID ================= -->
                 <section class="analytics-grid" id="analytics">
+
+                    <!-- MONTHLY ACTIVITY -->
+                    <article class="dashboard-card activity-card">
+
+                        <div class="card-header">
+
+                            <div>
+                                <h3>Financial Activity</h3>
+                                <p>Income vs expense overview</p>
+                            </div>
+
+                            <span class="heatmap-month-label" id="heatmapMonthLabel">This month</span>
+
+                        </div>
+
+                        <div class="activity-chart-area heatmap-area">
+                            <div class="expense-heatmap" id="expenseHeatmap" aria-label="Daily expense heat map"></div>
+                            <div class="heatmap-popover" id="heatmapPopover" hidden></div>
+                        </div>
+                        <div class="heatmap-legend">
+                            <span>Lower spending</span><i class="heat-level level-0"></i><i class="heat-level level-1"></i><i class="heat-level level-2"></i><i class="heat-level level-3"></i><i class="heat-level level-4"></i><span>Higher spending</span>
+                        </div>
+
+                    </article>
 
                     <!-- SPENDING CHART -->
                     <article class="dashboard-card spending-card">
@@ -422,42 +469,6 @@
                         </div>
 
                         <div class="chart-legend" id="expenseLegend">
-                        </div>
-
-                    </article>
-
-
-                    <!-- MONTHLY ACTIVITY -->
-                    <article class="dashboard-card activity-card">
-
-                        <div class="card-header">
-
-                            <div>
-                                <h3>Financial Activity</h3>
-                                <p>Income vs expense overview</p>
-                            </div>
-
-                            <select id="activityPeriod" class="custom-select">
-                                <option value="6">Last 6 months</option>
-                                <option value="12">Last 12 months</option>
-                            </select>
-
-                        </div>
-
-                        <div class="activity-chart-area">
-                            <canvas id="activityChart"></canvas>
-                        </div>
-
-                        <div class="activity-legend">
-                            <div class="legend-item">
-                                <span class="legend-dot income-dot"></span>
-                                Income
-                            </div>
-
-                            <div class="legend-item">
-                                <span class="legend-dot expense-dot"></span>
-                                Expenses
-                            </div>
                         </div>
 
                     </article>
@@ -551,73 +562,10 @@
                             Showing 0 transactions
                         </span>
 
-                        <button class="text-button" id="viewAllTransactions">
-                            View all
-                            <i data-lucide="arrow-right"></i>
+                        <button class="text-button" id="loadMoreTransactions" type="button" hidden>
+                            Load more
+                            <i data-lucide="chevron-down"></i>
                         </button>
-
-                    </div>
-
-                </section>
-
-
-                <!-- ================= INSIGHTS ================= -->
-                <section class="dashboard-card insights-card">
-
-                    <div class="card-header">
-                        <div>
-                            <h3>Financial Insights</h3>
-                            <p>Highlights from your financial activity</p>
-                        </div>
-
-                        <span class="insight-badge">
-                            <i data-lucide="sparkles"></i>
-                            Smart Insights
-                        </span>
-                    </div>
-
-                    <div class="insights-grid" id="insightsContainer">
-
-                        <article class="insight-item">
-                            <div class="insight-icon insight-icon-green">
-                                <i data-lucide="wallet"></i>
-                            </div>
-
-                            <div class="insight-content">
-                                <h4>Balance Overview</h4>
-                                <p id="balanceInsight">
-                                    Start adding transactions to
-                                    generate financial insights.
-                                </p>
-                            </div>
-                        </article>
-
-                        <article class="insight-item">
-                            <div class="insight-icon insight-icon-purple">
-                                <i data-lucide="chart-pie"></i>
-                            </div>
-
-                            <div class="insight-content">
-                                <h4>Spending Habits</h4>
-                                <p id="spendingInsight">
-                                    Your spending breakdown will
-                                    appear here.
-                                </p>
-                            </div>
-                        </article>
-
-                        <article class="insight-item">
-                            <div class="insight-icon insight-icon-orange">
-                                <i data-lucide="target"></i>
-                            </div>
-
-                            <div class="insight-content">
-                                <h4>Budget Progress</h4>
-                                <p id="budgetInsight">
-                                    Create budgets to monitor your progress.
-                                </p>
-                            </div>
-                        </article>
 
                     </div>
 
@@ -682,59 +630,32 @@
 
             <!-- TRANSACTION FORM -->
             <form id="transactionForm">
-
                 <input type="hidden" id="transactionType" value="expense">
+                <input type="hidden" id="transactionDate">
 
-                
-<div class="form-grid">
+                <div class="form-grid transaction-form-grid">
+                    <div class="form-field full-width">
+                        <label for="transactionAmount">Amount <span class="text-required">*</span></label>
+                        <div class="input-wrapper amount-input-wrapper transaction-amount-large">
+                            <span class="currency-symbol">₹</span>
+                            <input type="number" id="transactionAmount" placeholder="0.00" min="0.01" step="0.01" required inputmode="decimal">
+                        </div>
+                    </div>
 
-    <div class="form-field full-width">
-        <label for="transactionTitle">
-            Transaction Name <span class="optional-label">(Optional)</span>
-        </label>
-        <div class="input-wrapper">
-            <i data-lucide="text"></i>
-            <input
-                type="text"
-                id="transactionTitle"
-                placeholder="e.g. Groceries, Salary, Uber"
-            />
-        </div>
-    </div>
+                    <div class="form-field full-width">
+                        <label>Category <span class="optional-label">(Optional)</span></label>
+                        <div class="category-radio-group" id="categoryOptions" role="radiogroup" aria-label="Transaction category"></div>
+                        <input type="hidden" id="transactionCategory" value="">
+                    </div>
 
-    <div class="form-field full-width">
-        <label for="transactionCategory">
-            Category <span class="optional-label">(Optional)</span>
-        </label>
-        <div class="input-wrapper select-wrapper">
-            <i data-lucide="layers"></i>
-        <select id="transactionCategory">
-            <option value="">Choose a category</option>
-        </select>
-        </div>
-    </div>
-
-    <div class="form-field full-width">
-        <label for="transactionAmount">
-            Amount <span class="text-required">*</span>
-        </label>
-        <div class="input-wrapper amount-input-wrapper">
-            <span class="currency-symbol">₹</span>
-            <input
-                type="number"
-                id="transactionAmount"
-                placeholder="0.00"
-                min="0.01"
-                step="0.01"
-                required
-            />
-        </div>
-    </div>
-
-</div>
-
-<input type="hidden" id="transactionType" />
-<input type="hidden" id="transactionDate" />
+                    <div class="form-field full-width">
+                        <label for="transactionTitle">Transaction Name <span class="optional-label">(Optional)</span></label>
+                        <div class="input-wrapper">
+                            <i data-lucide="text"></i>
+                            <input type="text" id="transactionTitle" placeholder="e.g. Grocery run, Uber, Monthly salary" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
 
                 <!-- FORM ACTIONS -->
                 <div class="modal-footer">
