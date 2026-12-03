@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? parsed.transactions
                     : [],
                 budgets: Array.isArray(parsed.budgets)
-                    ? parsed.budgets
+                    ? parsed.budgets.map(budget => ({ ...budget, month: budget.month || currentMonth() }))
                     : [],
                 theme: parsed.theme || "light"
             };
@@ -189,16 +189,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ====================================================== */
 
     function initializeDate() {
-        const currentDate = $("#currentDate");
-
-        if (currentDate) {
-            currentDate.textContent = new Date().toLocaleDateString("en-IN", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                year: "numeric"
-            });
-        }
+        const dashboardDate = $("#dashboardDate");
+        if (dashboardDate) dashboardDate.value = todayString();
 
         if ($("#transactionDate")) {
             $("#transactionDate").value = todayString();
@@ -295,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
         transactionModal.classList.add("active");
         refreshIcons();
         updateCategories(type);
-        setTimeout(() => $("#transactionTitle")?.focus(), 100);
+        setTimeout(() => $("#transactionAmount")?.focus(), 100);
     }
 
     function closeTransactionModal() {
@@ -333,42 +325,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function updateCategories(type) {
     const categorySelect = $("#transactionCategory");
+    const categoryOptions = $("#categoryOptions");
+    if (!categorySelect || !categoryOptions) return;
 
-    if (!categorySelect) return;
-
-    const incomeCategories = [
-        "Gift",
-        "Salary",
-        "Other"
-    ];
-
+    const incomeCategories = ["Gift", "Salary", "Other"];
     const expenseCategories = [
-        "Food",
-        "Groceries",
-        "Shopping",
-        "Transport",
-        "Travel",
-        "Entertainment",
-        "Bills",
-        "Rent",
-        "Health",
-        "Education",
-        "Personal",
-        "Investment",
-        "Other"
+        "Food", "Groceries", "Shopping", "Transport", "Travel",
+        "Entertainment", "Bills", "Rent", "Health", "Education",
+        "Personal", "Investment", "Other"
     ];
+    const categories = type === "income" ? incomeCategories : expenseCategories;
 
-    const categories = type === "income"
-        ? incomeCategories
-        : expenseCategories;
+    categorySelect.value = "";
+    categoryOptions.innerHTML = categories.map((category, index) => `
+        <label class="category-radio-option">
+            <input type="radio" name="transactionCategoryChoice" value="${category}" ${index === 0 ? "" : ""}>
+            <span>${category}</span>
+        </label>
+    `).join("");
 
-    categorySelect.innerHTML = `
-        <option value="">Choose a category</option>
-        ${categories.map(category => `
-            <option value="${category}">${category}</option>
-        `).join("")}
-    `;
+    categoryOptions.querySelectorAll('input[name="transactionCategoryChoice"]').forEach(radio => {
+        radio.addEventListener("change", () => {
+            categorySelect.value = radio.value;
+        });
+    });
 }
+
     /* ======================================================
        9. ADD TRANSACTION
     ====================================================== */
@@ -460,23 +442,106 @@ transactionForm?.addEventListener("submit", (event) => {
             .reduce((total, transaction) => total + transaction.amount, 0);
     }
 
-    function calculateBalance() {
-        const income = calculateIncome(appData.transactions);
-        const expenses = calculateExpenses(appData.transactions);
-        return income - expenses;
+    function getSelectedDate() {
+        return $("#dashboardDate")?.value || todayString();
     }
+
+    let summaryMode = "overall"; // Overall monthly view is the default.
+
+    function getDailyTransactions(date = getSelectedDate()) {
+        return appData.transactions.filter(transaction => transaction.date === date);
+    }
+
+    function getMonthlyTransactionsForSelectedDate(date = getSelectedDate()) {
+        const month = monthFromDate(date);
+        return appData.transactions.filter(transaction => monthFromDate(transaction.date) === month);
+    }
+
+    function getVisibleTransactions() {
+        return summaryMode === "daily"
+            ? getDailyTransactions()
+            : getMonthlyTransactionsForSelectedDate();
+    }
+
+    function calculateBalance(transactions = appData.transactions) {
+        return calculateIncome(transactions) - calculateExpenses(transactions);
+    }
+
+    // Daily view shows the running balance within the selected month only.
+    // Start at the first day of the selected month; do not carry in earlier months.
+    function getCumulativeBalanceThroughSelectedDate() {
+        const selectedDate = getSelectedDate();
+        const selectedMonth = monthFromDate(selectedDate);
+        const transactions = appData.transactions.filter(transaction =>
+            monthFromDate(transaction.date) === selectedMonth && transaction.date <= selectedDate
+        );
+        return calculateBalance(transactions);
+    }
+
+    // Daily Pocket is based on the actual money left from this month's net balance,
+    // not category budgets. Include the selected date in the remaining-day count.
+    function getDailyPocketAmount() {
+        const selectedDate = getSelectedDate();
+        const [year, month] = selectedDate.split("-").map(Number);
+        const lastDay = new Date(year, month, 0).getDate();
+        const selectedDay = Number(selectedDate.slice(8, 10));
+        const daysLeft = Math.max(1, lastDay - selectedDay + 1);
+        const monthTransactions = getMonthlyTransactionsForSelectedDate();
+        const moneyLeft = Math.max(0, calculateBalance(monthTransactions));
+        return Math.max(0, Math.round(moneyLeft / daysLeft));
+    }
+
+    function updateSummaryModeLabels() {
+        const daily = summaryMode === "daily";
+        const period = daily ? "selected day" : "selected month";
+        const labels = {
+            balanceCardLabel: daily ? "Daily Balance" : "Monthly Balance",
+            incomeCardLabel: daily ? "Daily Income" : "Monthly Income",
+            expenseCardLabel: daily ? "Daily Expenses" : "Monthly Expenses",
+            netCardLabel: "Daily Pocket"
+        };
+        Object.entries(labels).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value;
+        });
+        const descriptions = [
+            [".balance-card .summary-description", daily ? "Your running balance up to this date" : "Net for selected month"],
+            [".income-card .summary-description", `Received during ${period}`],
+            [".expense-card .summary-description", `Spent during ${period}`],
+            [".savings-card .summary-description", "A little spending room for each day left this month"]
+        ];
+        descriptions.forEach(([selector, value]) => {
+            const element = $(selector);
+            if (element) element.textContent = value;
+        });
+        document.querySelectorAll("[data-summary-mode]").forEach(button => {
+            const active = button.dataset.summaryMode === summaryMode;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+        });
+    }
+
+    document.querySelectorAll("[data-summary-mode]").forEach(button => {
+        button.addEventListener("click", () => {
+            summaryMode = button.dataset.summaryMode === "daily" ? "daily" : "overall";
+            refreshDashboard();
+        });
+    });
 
     /* ======================================================
        11. DASHBOARD SUMMARY
     ====================================================== */
 
     function updateSummaryCards() {
-        const monthlyTransactions = getMonthlyTransactions();
+        const visibleTransactions = getVisibleTransactions();
 
-        const income = calculateIncome(monthlyTransactions);
-        const expenses = calculateExpenses(monthlyTransactions);
-        const balance = calculateBalance();
-        const savings = income - expenses;
+        const income = calculateIncome(visibleTransactions);
+        const expenses = calculateExpenses(visibleTransactions);
+        const balance = summaryMode === "daily"
+            ? getCumulativeBalanceThroughSelectedDate()
+            : calculateBalance(visibleTransactions);
+        const dailyPocket = getDailyPocketAmount();
+        updateSummaryModeLabels();
 
         if ($("#totalBalance")) {
             $("#totalBalance").textContent = formatCurrency(balance);
@@ -491,7 +556,7 @@ transactionForm?.addEventListener("submit", (event) => {
         }
 
         if ($("#monthlySavings")) {
-            $("#monthlySavings").textContent = formatCurrency(savings);
+            $("#monthlySavings").textContent = formatCurrency(dailyPocket);
         }
     }
 
@@ -502,6 +567,9 @@ transactionForm?.addEventListener("submit", (event) => {
     const transactionTable = $("#transactionTable");
     const transactionSearch = $("#transactionSearch");
     const transactionFilter = $("#transactionFilter");
+    const loadMoreTransactionsButton = $("#loadMoreTransactions");
+    const TRANSACTIONS_PAGE_SIZE = 8;
+    let transactionDisplayLimit = TRANSACTIONS_PAGE_SIZE;
 
     function renderTransactions() {
         if (!transactionTable) return;
@@ -509,7 +577,7 @@ transactionForm?.addEventListener("submit", (event) => {
         const searchTerm = (transactionSearch?.value || "").toLowerCase();
         const filterType = transactionFilter?.value || "all";
 
-        let transactions = [...appData.transactions];
+        let transactions = getVisibleTransactions().slice();
 
         if (filterType !== "all") {
             transactions = transactions.filter(
@@ -532,6 +600,9 @@ transactionForm?.addEventListener("submit", (event) => {
             return String(b.id).localeCompare(String(a.id));
         });
 
+        const totalMatchingTransactions = transactions.length;
+        const visibleTransactions = transactions.slice(0, transactionDisplayLimit);
+
         const emptyState = $("#transactionEmptyState");
 
         if (emptyState) {
@@ -540,8 +611,8 @@ transactionForm?.addEventListener("submit", (event) => {
                 : "none";
         }
 
-        transactionTable.innerHTML = transactions.length
-            ? transactions.map((transaction) => {
+        transactionTable.innerHTML = visibleTransactions.length
+            ? visibleTransactions.map((transaction) => {
                 const config = getCategoryConfig(transaction.category);
                 const amountClass = transaction.type;
                 const sign = transaction.type === "income" ? "+" : "-";
@@ -606,14 +677,102 @@ transactionForm?.addEventListener("submit", (event) => {
         const count = $("#transactionCount");
 
         if (count) {
-            count.textContent = `${transactions.length} transaction${transactions.length !== 1 ? "s" : ""}`;
+            count.textContent = totalMatchingTransactions > visibleTransactions.length
+                ? `Showing ${visibleTransactions.length} of ${totalMatchingTransactions} transactions`
+                : `Showing ${totalMatchingTransactions} transaction${totalMatchingTransactions !== 1 ? "s" : ""}`;
+        }
+
+        if (loadMoreTransactionsButton) {
+            loadMoreTransactionsButton.hidden = visibleTransactions.length >= totalMatchingTransactions;
         }
 
         refreshIcons();
     }
 
-    transactionSearch?.addEventListener("input", renderTransactions);
-    transactionFilter?.addEventListener("change", renderTransactions);
+    loadMoreTransactionsButton?.addEventListener("click", () => {
+        transactionDisplayLimit += TRANSACTIONS_PAGE_SIZE;
+        renderTransactions();
+    });
+
+    transactionSearch?.addEventListener("input", () => {
+        transactionDisplayLimit = TRANSACTIONS_PAGE_SIZE;
+        renderTransactions();
+    });
+    transactionFilter?.addEventListener("change", () => {
+        transactionDisplayLimit = TRANSACTIONS_PAGE_SIZE;
+        renderTransactions();
+    });
+
+    // Custom in-app calendar so the date selection popup matches SmartSpend.
+    let calendarViewDate = new Date(`${getSelectedDate()}T12:00:00`);
+    const calendarPopover = $("#dashboardCalendar");
+    const calendarTrigger = $("#datePickerTrigger");
+    const dashboardDateInput = $("#dashboardDate");
+
+    function formatDashboardDate(dateString) {
+        const date = new Date(`${dateString}T12:00:00`);
+        return date.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function renderDashboardCalendar() {
+        if (!calendarPopover || !dashboardDateInput) return;
+        const year = calendarViewDate.getFullYear();
+        const month = calendarViewDate.getMonth();
+        $("#calendarMonthTitle").textContent = calendarViewDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        const firstWeekday = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const selected = dashboardDateInput.value;
+        const today = todayString();
+        const cells = [];
+        for (let i = 0; i < firstWeekday; i++) cells.push('<span class="calendar-empty" aria-hidden="true"></span>');
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateString = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            const classes = ["calendar-day"];
+            if (dateString === selected) classes.push("selected");
+            if (dateString === today) classes.push("today");
+            cells.push(`<button type="button" class="${classes.join(" ")}" data-calendar-date="${dateString}" aria-pressed="${dateString === selected}">${day}</button>`);
+        }
+        $("#calendarDays").innerHTML = cells.join("");
+        refreshIcons();
+    }
+
+    function openDashboardCalendar() {
+        if (!calendarPopover) return;
+        calendarViewDate = new Date(`${getSelectedDate()}T12:00:00`);
+        renderDashboardCalendar();
+        calendarPopover.hidden = false;
+        calendarTrigger?.setAttribute("aria-expanded", "true");
+    }
+
+    function closeDashboardCalendar() {
+        if (!calendarPopover) return;
+        calendarPopover.hidden = true;
+        calendarTrigger?.setAttribute("aria-expanded", "false");
+    }
+
+    function syncDashboardDateLabel() {
+        const label = $("#dashboardDateLabel");
+        if (label) label.textContent = formatDashboardDate(getSelectedDate());
+    }
+
+    calendarTrigger?.addEventListener("click", () => calendarPopover?.hidden ? openDashboardCalendar() : closeDashboardCalendar());
+    $("#calendarPrev")?.addEventListener("click", () => { calendarViewDate.setMonth(calendarViewDate.getMonth() - 1); renderDashboardCalendar(); });
+    $("#calendarNext")?.addEventListener("click", () => { calendarViewDate.setMonth(calendarViewDate.getMonth() + 1); renderDashboardCalendar(); });
+    $("#calendarToday")?.addEventListener("click", () => {
+        dashboardDateInput.value = todayString(); syncDashboardDateLabel(); closeDashboardCalendar(); refreshDashboard();
+    });
+    calendarPopover?.addEventListener("click", event => {
+        const dayButton = event.target.closest("[data-calendar-date]");
+        if (!dayButton) return;
+        dashboardDateInput.value = dayButton.dataset.calendarDate;
+        syncDashboardDateLabel(); closeDashboardCalendar(); refreshDashboard();
+    });
+    document.addEventListener("click", event => {
+        if (calendarPopover && !calendarPopover.hidden && !event.target.closest(".date-picker-wrap")) closeDashboardCalendar();
+    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeDashboardCalendar(); });
+    dashboardDateInput?.addEventListener("change", () => { syncDashboardDateLabel(); refreshDashboard(); });
+    syncDashboardDateLabel();
 
     transactionTable?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-delete-transaction]");
@@ -697,8 +856,9 @@ transactionForm?.addEventListener("submit", (event) => {
             return;
         }
 
+        const budgetMonth = monthFromDate(getSelectedDate());
         const existingBudget = appData.budgets.find(
-            (budget) => budget.category === category
+            (budget) => budget.category === category && budget.month === budgetMonth
         );
 
         if (existingBudget) {
@@ -707,7 +867,8 @@ transactionForm?.addEventListener("submit", (event) => {
             appData.budgets.push({
                 id: Date.now().toString(),
                 category,
-                amount
+                amount,
+                month: budgetMonth
             });
         }
 
@@ -727,7 +888,7 @@ transactionForm?.addEventListener("submit", (event) => {
     ====================================================== */
 
     function getCategoryMonthlyExpense(category) {
-        return getMonthlyTransactions()
+        return getMonthlyTransactionsForSelectedDate()
             .filter(
                 (transaction) =>
                     transaction.type === "expense" &&
@@ -740,11 +901,13 @@ transactionForm?.addEventListener("submit", (event) => {
         const budgetList = $("#budgetList");
         if (!budgetList) return;
 
-        const totalBudget = appData.budgets.reduce(
+        const selectedMonth = monthFromDate(getSelectedDate());
+        const monthlyBudgets = appData.budgets.filter(budget => (budget.month || currentMonth()) === selectedMonth);
+        const totalBudget = monthlyBudgets.reduce(
             (total, budget) => total + budget.amount, 0
         );
 
-        const totalSpent = appData.budgets.reduce(
+        const totalSpent = monthlyBudgets.reduce(
             (total, budget) => total + getCategoryMonthlyExpense(budget.category),
             0
         );
@@ -767,7 +930,7 @@ transactionForm?.addEventListener("submit", (event) => {
 
         const emptyState = budgetList.querySelector(".budget-empty-state");
 
-        if (appData.budgets.length === 0) {
+        if (monthlyBudgets.length === 0) {
             budgetList.innerHTML = "";
 
             if (emptyState) {
@@ -792,7 +955,7 @@ transactionForm?.addEventListener("submit", (event) => {
             return;
         }
 
-        budgetList.innerHTML = appData.budgets.map((budget) => {
+        budgetList.innerHTML = monthlyBudgets.map((budget) => {
             const spent = getCategoryMonthlyExpense(budget.category);
             const percentage = budget.amount > 0
                 ? (spent / budget.amount) * 100
@@ -987,112 +1150,52 @@ transactionForm?.addEventListener("submit", (event) => {
     }
 
     /* ======================================================
-       19. INCOME / EXPENSE ACTIVITY CHART
+       19. DAILY EXPENSE HEAT MAP
     ====================================================== */
 
-    let activityChart = null;
-
-    function getDailyActivity() {
-        const month = currentMonth();
-        const [year, monthNumber] = month.split("-").map(Number);
-        const daysInMonth = new Date(year, monthNumber, 0).getDate();
-
-        const incomeByDay = Array(daysInMonth).fill(0);
-        const expensesByDay = Array(daysInMonth).fill(0);
-
-        getMonthlyTransactions().forEach((transaction) => {
-            const day = Number(transaction.date.substring(8, 10)) - 1;
-
-            if (transaction.type === "income") {
-                incomeByDay[day] += transaction.amount;
-            } else {
-                expensesByDay[day] += transaction.amount;
-            }
-        });
-
-        return {
-            days: Array.from({ length: daysInMonth }, (_, index) => index + 1),
-            income: incomeByDay,
-            expenses: expensesByDay
-        };
-    }
-
     function renderActivityChart() {
-        const canvas = $("#activityChart");
-        if (!canvas || typeof Chart === "undefined") return;
-
-        const activity = getDailyActivity();
-
-        if (activityChart) {
-            activityChart.destroy();
-        }
-
-        const isDark = appData.theme === "dark";
-
-        activityChart = new Chart(canvas, {
-            type: "bar",
-            data: {
-                labels: activity.days,
-                datasets: [
-                    {
-                        label: "Income",
-                        data: activity.income,
-                        backgroundColor: "rgba(16, 185, 129, 0.75)",
-                        borderRadius: 5,
-                        borderSkipped: false
-                    },
-                    {
-                        label: "Expenses",
-                        data: activity.expenses,
-                        backgroundColor: "rgba(239, 68, 68, 0.70)",
-                        borderRadius: 5,
-                        borderSkipped: false
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    intersect: false,
-                    mode: "index"
-                },
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: (context) =>
-                                `${context.dataset.label}: ${formatCurrency(context.raw)}`
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            color: isDark ? "#94a3b8" : "#64748b",
-                            maxTicksLimit: 10
-                        }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: isDark
-                                ? "rgba(148,163,184,0.10)"
-                                : "rgba(148,163,184,0.15)"
-                        },
-                        ticks: {
-                            color: isDark ? "#94a3b8" : "#64748b",
-                            callback: (value) => formatCompactCurrency(value)
-                        }
-                    }
-                }
-            }
+        const container = $("#expenseHeatmap");
+        if (!container) return;
+        const date = getSelectedDate();
+        const [year, month] = date.split("-").map(Number);
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const firstWeekday = new Date(year, month - 1, 1).getDay();
+        const monthKey = `${year}-${String(month).padStart(2, "0")}`;
+        const totals = Array(daysInMonth).fill(0);
+        const income = Array(daysInMonth).fill(0);
+        const expenses = Array(daysInMonth).fill(0);
+        appData.transactions.filter(t => monthFromDate(t.date) === monthKey).forEach(t => {
+            const index = Number(t.date.slice(8, 10)) - 1;
+            if (t.type === "expense") expenses[index] += Number(t.amount) || 0;
+            else income[index] += Number(t.amount) || 0;
+            totals[index] = expenses[index];
         });
+        const max = Math.max(...totals, 0);
+        const monthName = new Date(year, month - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        $("#heatmapMonthLabel") && ($("#heatmapMonthLabel").textContent = monthName);
+        const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        let html = names.map(n => `<span class="heatmap-weekday">${n}</span>`).join("");
+        for (let i = 0; i < firstWeekday; i++) html += '<span class="heatmap-cell heatmap-blank"></span>';
+        for (let i = 0; i < daysInMonth; i++) {
+            const value = totals[i];
+            const level = value === 0 ? 0 : max ? Math.min(4, Math.max(1, Math.ceil(value / max * 4))) : 0;
+            const day = String(i + 1).padStart(2, "0");
+            const fullDate = `${monthKey}-${day}`;
+            html += `<button type="button" class="heatmap-cell level-${level}" data-heat-date="${fullDate}" aria-label="${fullDate}: expenses ${formatCurrency(value)}" title="${fullDate} · ${formatCurrency(value)}">${i + 1}</button>`;
+        }
+        container.innerHTML = html;
+        const popover = $("#heatmapPopover");
+        container.onclick = event => {
+            const cell = event.target.closest("[data-heat-date]");
+            if (!cell || !popover) return;
+            const dayDate = cell.dataset.heatDate;
+            const dayTransactions = appData.transactions.filter(t => t.date === dayDate);
+            const dayIncome = calculateIncome(dayTransactions);
+            const dayExpense = calculateExpenses(dayTransactions);
+            popover.innerHTML = `<button type="button" class="heatmap-popover-close" aria-label="Close">×</button><strong>${new Date(dayDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</strong><div>Income <b>${formatCurrency(dayIncome)}</b></div><div>Expenses <b>${formatCurrency(dayExpense)}</b></div><div>Net balance <b>${formatCurrency(dayIncome - dayExpense)}</b></div><small>${dayTransactions.length} transaction(s)</small>`;
+            popover.hidden = false;
+            popover.querySelector(".heatmap-popover-close").onclick = () => { popover.hidden = true; };
+        };
     }
 
     /* ======================================================
@@ -1143,7 +1246,7 @@ transactionForm?.addEventListener("submit", (event) => {
         }
 
         if (budgetInsight) {
-            if (appData.budgets.length === 0) {
+            if (monthlyBudgets.length === 0) {
                 budgetInsight.textContent =
                     "Create category budgets to stay in control of your monthly spending.";
             } else {
@@ -1268,7 +1371,6 @@ transactionForm?.addEventListener("submit", (event) => {
     ====================================================== */
 
     $("#chartPeriod")?.addEventListener("change", renderExpenseChart);
-    $("#activityPeriod")?.addEventListener("change", renderActivityChart);
 
     /* ======================================================
        24. BUDGET & TRANSACTION PAGE SUPPORT
@@ -1288,7 +1390,6 @@ transactionForm?.addEventListener("submit", (event) => {
         renderBudgets();
         renderExpenseChart();
         renderActivityChart();
-        updateInsights();
         refreshIcons();
     }
 
