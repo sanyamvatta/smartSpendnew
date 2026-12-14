@@ -1192,7 +1192,27 @@ transactionForm?.addEventListener("submit", (event) => {
             const dayTransactions = appData.transactions.filter(t => t.date === dayDate);
             const dayIncome = calculateIncome(dayTransactions);
             const dayExpense = calculateExpenses(dayTransactions);
-            popover.innerHTML = `<button type="button" class="heatmap-popover-close" aria-label="Close">×</button><strong>${new Date(dayDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</strong><div>Income <b>${formatCurrency(dayIncome)}</b></div><div>Expenses <b>${formatCurrency(dayExpense)}</b></div><div>Net balance <b>${formatCurrency(dayIncome - dayExpense)}</b></div><small>${dayTransactions.length} transaction(s)</small>`;
+            const topExpenses = dayTransactions
+                .filter(t => t.type === "expense")
+                .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))
+                .slice(0, 5);
+
+            const expenseList = topExpenses.length
+                ? `<section class="heatmap-top-expenses">
+                    <strong class="heatmap-expenses-heading">Top expenses</strong>
+                    ${topExpenses.map(t => `
+                        <div class="heatmap-expense-row">
+                            <span class="heatmap-expense-info">
+                                <b>${escapeHTML(t.title || t.category || "Expense")}</b>
+                                <small>${escapeHTML(t.category || "Uncategorized")}</small>
+                            </span>
+                            <b class="heatmap-expense-amount">${formatCurrency(Number(t.amount) || 0)}</b>
+                        </div>
+                    `).join("")}
+                </section>`
+                : `<p class="heatmap-no-expenses">No expenses recorded on this day.</p>`;
+
+            popover.innerHTML = `<button type="button" class="heatmap-popover-close" aria-label="Close">×</button><strong>${new Date(dayDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</strong><div>Income <b>${formatCurrency(dayIncome)}</b></div><div>Expenses <b>${formatCurrency(dayExpense)}</b></div><div>Net balance <b>${formatCurrency(dayIncome - dayExpense)}</b></div><small>${dayTransactions.length} transaction(s)</small>${expenseList}`;
             popover.hidden = false;
             popover.querySelector(".heatmap-popover-close").onclick = () => { popover.hidden = true; };
         };
